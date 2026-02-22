@@ -1,0 +1,361 @@
+{
+  "name": "FTR - Clima Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "units",
+              "value": "={{ $json.units }}"
+            },
+            {
+              "name": "lang",
+              "value": "={{ $json.lang }}"
+            },
+            {
+              "name": "APPID",
+              "value": "={{ $json.APPID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        496,
+        -184
+      ],
+      "id": "514ec4ec-7a68-4a5c-bdf9-a3d3598f6f78",
+      "name": "Busca Temperatura",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        -80
+      ],
+      "id": "12980d2d-50b1-4ab4-bfd3-accd84fcc946",
+      "name": "Trg",
+      "webhookId": "4f87df6c-33ba-451b-b501-18889331e24c",
+      "credentials": {
+        "telegramApi": {
+          "id": "bmQl7r9WC8DpnXCf",
+          "name": "TELEGRAM_BOT_TOKEN"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a4f6c63e-1a5a-4839-a506-9a777b1343f1",
+              "name": "queue",
+              "value": "={{ $json.message.text.includes(',') ? $json.message.text.normalize('NFD').replace(/[\\u0300-\\u036f]/g, \"\").split(',')[0].trim() + ',' + $json.message.text.split(',')[1].trim().toUpperCase() + ',BR' : $json.message.text + ',BR' }}",
+              "type": "string"
+            },
+            {
+              "id": "b8740de5-3045-4303-a728-934a4f8209b0",
+              "name": "units",
+              "value": "metric",
+              "type": "string"
+            },
+            {
+              "id": "8dbfe40a-efc1-4ad9-a3b4-ce89e5f0fd84",
+              "name": "lang",
+              "value": "pt_br",
+              "type": "string"
+            },
+            {
+              "id": "a6b14bff-e116-4edd-9d28-5761ef50a88d",
+              "name": "APPID",
+              "value": "={{ $env.OPENWEATHER_API_KEY }}",
+              "type": "string"
+            },
+            {
+              "id": "e44cf251-5679-4663-9452-c850cf141ad8",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        -80
+      ],
+      "id": "3f9c2341-078c-4714-b8f0-b7be613c7c81",
+      "name": "Vars"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Vars').item.json.chat_id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF (ex.: São Paulo,SP).",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        -64
+      ],
+      "id": "9b02fe26-f928-4d71-9c38-7ad42c446dc0",
+      "name": "Envia Msg de Erro",
+      "webhookId": "c7237575-63ec-45cc-bd61-fea12910cc81",
+      "credentials": {
+        "telegramApi": {
+          "id": "bmQl7r9WC8DpnXCf",
+          "name": "@ftr_n8n_clima_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fb323fa8-208b-4202-a25a-412f7aeef4c9",
+              "leftValue": "={{ $json.main }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cb7f99a1-dae8-44a5-ae69-e1473ebfe852",
+              "leftValue": "={{ $json.main.temp }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "52f3a1db-2b29-4640-9c60-ba6961a9b9ca",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        -256
+      ],
+      "id": "addf4172-65b6-42ad-9046-5c8aa0ae85e7",
+      "name": "Sucesso"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  return {\n    json: {\n      temp: Math.round(item.json.main.temp),\n      city: item.json.name\n    }\n  }\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -272
+      ],
+      "id": "54d8bfa3-df50-49ba-9b16-9b5af3c55518",
+      "name": "Arredonda Temp"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Vars').item.json.chat_id }}",
+        "text": "={{ `🌤️ A temperatura em ${$json.city} é de ${$json.temp}°C.` }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        -272
+      ],
+      "id": "9c63fe47-d5dd-4a4b-bad9-a4273636e159",
+      "name": "Envia Msg com Temperatura",
+      "webhookId": "a3cbeecf-8e8d-4755-9d29-d4b3083a7b91",
+      "credentials": {
+        "telegramApi": {
+          "id": "bmQl7r9WC8DpnXCf",
+          "name": "@ftr_n8n_clima_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f1d32153-60ab-41a8-b45c-1a8f2f565bb6",
+              "leftValue": "={{ $json.queue }}",
+              "rightValue": ",BR",
+              "operator": {
+                "type": "string",
+                "operation": "notEndsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        -80
+      ],
+      "id": "a3625d19-9e32-4415-a4a7-6eef17fcd16d",
+      "name": "Verifica Cidade,UF"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trg": {
+      "main": [
+        [
+          {
+            "node": "Vars",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vars": {
+      "main": [
+        [
+          {
+            "node": "Verifica Cidade,UF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca Temperatura": {
+      "main": [
+        [
+          {
+            "node": "Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Envia Msg de Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sucesso": {
+      "main": [
+        [
+          {
+            "node": "Arredonda Temp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Envia Msg de Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arredonda Temp": {
+      "main": [
+        [
+          {
+            "node": "Envia Msg com Temperatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Cidade,UF": {
+      "main": [
+        [
+          {
+            "node": "Busca Temperatura",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Envia Msg de Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "9de62ed6-7098-4ab1-b354-fa69d7f6ca81",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "78d75f3bcf46d190cd03f874c24a348a65fab2dcb2745cd7b622d67cedcb0b90"
+  },
+  "id": "4lBhP1L86dmDfAVwGrGfq",
+  "tags": []
+}
